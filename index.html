@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Секретное сообщение</title>
+<meta name="claude:search" content="Интерактивная открытка с признанием в любви. Терминальная заставка с кнопкой, после нажатия из фраз «я тебя люблю» на разных языках собирается красное сердце на чёрном фоне.">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#eee;overflow:hidden;font:14px 'Fira Code',monospace}
+#term{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 6vw;max-width:520px;margin:auto;transition:opacity 1s;cursor:pointer}
+p{margin:0;min-height:1.4em}
+.sys{color:#eee}.ok{color:#3f6;font-weight:700}
+#term{gap:0;font-size:12px;line-height:1.7}button{margin-top:18px}
+.later{visibility:hidden}
+button{align-self:flex-start;background:#8b0024;color:#fff;border:1px solid #e0245e;padding:14px 22px;font:700 13px 'Fira Code',monospace;letter-spacing:1px;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#sh{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.7}#sh b{color:#3f6}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#term.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity 1s,visibility 0s 1s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="term">
+<div id="sh"></div>
+<p class="sys" id="t"></p>
+<p>[status] <span class="ok later">READY</span></p>
+<p class="later">&gt; Секретное сообщение для тебя, открой его</p>
+<button class="later">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+</div>
+<script>
+const W=['Я тебя люблю','I love you','Te amo','Ti amo','Je t’aime','Ich liebe dich','Eu te amo','Я тебе кохаю','愛してる','我愛你','사랑해','Σ’ αγαπώ','Kocham cię','Seni seviyorum','Aku cinta kamu','Anh yêu em','Ik hou van jou','Jag älskar dig','ฉันรักเธอ','मैं तुमसे प्यार करता हूँ',
+'Я кахаю цябе','Обичам те','Volim te','Miluji tě','Ľúbim ťa','Ljubim te','Szeretlek','Te iubesc','Të dua','S’ayapo','T’estimo','Amo-te','Jeg elsker dig','Jeg elsker deg','Ég elska þig','Rakastan sinua','Ma armastan sind','Es tevi mīlu','Aš tave myliu','Mahal kita','Nakupenda','Ek het jou lief','Ngiyakuthanda','Mən səni sevirəm','Мен сені сүйемін','Men seni sevaman','Ман туро дӯст медорам','Би чамд хайртай','Ես քեզ սիրում եմ','მე შენ მიყვარხარ','אני אוהב אותך','أحبك','دوستت دارم','আমি তোমাকে ভালোবাসি','நான் உன்னை காதலிக்கிறேன்','Tôi yêu bạn','Aloha wau iā ʻoe','Mi amas vin','Te quiero','Ich hab dich lieb'];
+const term=document.getElementById('term'),cv=document.getElementById('c'),g=cv.getContext('2d');
+const s='[system] Initializing heart.PROTOCOL_v2.0...';
+let i=0,words=[],start=0,raf;
+function type(){
+  document.getElementById('t').textContent=s.slice(0,++i);
+  if(i<s.length)return setTimeout(type,45);
+  document.querySelectorAll('.later').forEach((e,n)=>setTimeout(()=>e.style.visibility='visible',300+n*400));
+}
+const C=[['whoami','vyteam'],['sudo apt install love','[sudo] password for vyteam: ********\nSetting up love (2.0) ... done'],['chmod +x heart.sh && ./heart.sh','']];
+const sh=document.getElementById('sh');
+(function cmd(n){
+  if(n==C.length)return type();
+  const p=document.createElement('b'),c=document.createElement('span');
+  p.textContent='vyteam@linux:~$ ';sh.append(p,c);
+  let j=0;
+  (function key(){
+    c.textContent=C[n][0].slice(0,++j);
+    if(j<C[n][0].length)return setTimeout(key,45);
+    setTimeout(()=>{sh.append('\n'+(C[n][1]?C[n][1]+'\n':''));cmd(n+1)},400);
+  })();
+})(0);
+function build(){
+  const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;
+  cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);
+  const R=Math.min(w/2.4,h/2.6),k=Math.max(R/170,.75),row=12*k;
+  const inside=(x,y)=>{x/=R;y=-(y/R)+.1;return (x*x+y*y-1)**3-x*x*y*y*y<=0};
+  const edge=[],fill=[];let bag=[];
+  for(let y=-R*1.2;y<R*1.2;y+=row){
+    const spans=[];let a=null;
+    for(let x=-R*1.3;x<=R*1.3;x+=2){
+      if(inside(x,y)){if(a===null)a=x}
+      else if(a!==null){spans.push([a,x]);a=null}
+    }
+    for(const [l,r] of spans){
+      // phrases are dealt from a shuffled deck, so every language gets used
+      let x=l,line=[],fails=0;
+      while(fails<12){
+        if(!bag.length)bag=[...W].sort(()=>Math.random()-.5);
+        const t=bag.pop(),size=(7+Math.random()*3.5)*k;
+        g.font=`700 ${size}px Arial`;
+        const m=g.measureText(t).width;
+        if(x+m>r){fails++;continue}
+        line.push({t,size,x,m});x+=m+5*k;
+      }
+      const gap=(r-x+5*k)/(line.length+1);
+      line.forEach((o,n)=>{
+        o.x+=w/2+gap*(n+1);o.y=h/2+y;
+        (n==0||n==line.length-1?edge:fill).push(o);
+      });
+    }
+  }
+  const ang=o=>(Math.atan2(o.x+o.m/2-w/2,h/2-o.y)+7)%(Math.PI*2);
+  edge.sort((a,b)=>ang(a)-ang(b));
+  fill.sort(()=>Math.random()-.5);
+  edge.forEach((o,n)=>o.at=n/edge.length*5);
+  fill.forEach((o,n)=>o.at=5+n/fill.length*8);
+  words=edge.concat(fill);
+}
+function draw(now){
+  const t=(now-start)/1000;
+  g.clearRect(0,0,innerWidth,innerHeight);
+  g.textBaseline='middle';
+  const out=t>17?Math.max(0,1-(t-17)/2):1;
+  for(const o of words){
+    const age=t-o.at;if(age<0)continue;
+    g.globalAlpha=Math.min(1,age*3)*out;
+    g.font=`700 ${o.size}px Arial`;
+    g.fillStyle=age<.8?'#fff':'#e8323c';
+    g.fillText(o.t,o.x,o.y);
+  }
+  if(t>19){
+    g.globalAlpha=Math.min(1,t-19);
+    g.font=`700 ${Math.min(24,innerWidth/18)}px 'Fira Code',monospace`;
+    g.fillStyle='#fff';g.textAlign='center';
+    g.fillText('VYteam Group for salamar',innerWidth/2,innerHeight/2);
+    g.textAlign='start';
+  }
+  g.globalAlpha=1;
+  raf=requestAnimationFrame(draw);
+}
+function open_(){
+  cancelAnimationFrame(raf);build();term.classList.add('off');
+  start=performance.now()+800;raf=requestAnimationFrame(draw);
+}
+term.onclick=open_;
+addEventListener('resize',()=>{if(term.classList.contains('off'))build()});
+</script>
+</body>
+</html>
